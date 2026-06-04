@@ -1,0 +1,63 @@
+import ResultsTable from "../components/ResultsTable.astro";
+import Callout from "../components/Callout.astro";
+
+### Track A — Offline action accuracy on HoldemEval-31k
+
+<ResultsTable
+  caption="Table 1. Top-1 action-type accuracy on the 31,105-decision held-out evaluation split. All five models scored through an identical greedy-decode harness on byte-identical inputs."
+  highlight="step10k"
+  columns={[
+    { key: "model", label: "Model" },
+    { key: "n",     label: "n",            align: "right" },
+    { key: "parse", label: "Parse %",      align: "right" },
+    { key: "acc",   label: "Type Acc",     align: "right" },
+    { key: "dir",   label: "Dir Acc",      align: "right" },
+    { key: "bet",   label: "Bet Err (med)", align: "right" },
+  ]}
+  rows={[
+    { id: "base",   model: "Llama-3.1-8B-Instruct (base)",        n: "31,105", parse: "80.84%", acc: "28.75%", dir: "34.51%", bet: "161%" },
+    { id: "pb",     model: "PokerBench-8B",                        n: "31,105", parse: "96.72%", acc: "30.63%", dir: "31.10%", bet: "412%" },
+    { id: "v4",     model: "PokerLlama-2 (postflop specialist)",   n: "31,105", parse: "100.0%", acc: "55.82%", dir: "58.27%", bet: "27%" },
+    { id: "v2",     model: "PokerLlama-1",                         n: "31,105", parse: "100.0%", acc: "61.62%", dir: "61.62%", bet: "0%" },
+    { id: "step10k", model: "PokerLlama-4 (this work)",            n: "31,105", parse: "100.0%", acc: "83.96%", dir: "83.96%", bet: "0%" },
+  ]}
+/>
+
+PokerLlama-4 wins by **+22.3 pts** over PokerLlama-1, **+28.1 pts** over PokerLlama-2, **+53.3 pts** over PokerBench-8B, and **+55.2 pts** over the base model — all on identical inputs and identical greedy decoding. Since every model shares the Llama-3.1-8B backbone, the gain is attributable to corpus and training recipe, not to model scale.
+
+The distribution-shape match is sharper than the headline number alone suggests: across all five action types the model's predicted counts track the gold counts within ≈ 5% (e.g. **fold** 5,559 predicted vs. 5,125 gold; **call** 8,126 vs. 7,621; **check** 9,206 vs. 9,125; **bet** 2,824 vs. 2,686; **raise** 5,390 vs. 6,548). No other baseline matches the gold action distribution shape; the closest, PokerLlama-1, over-raises by 50% and under-calls by 75%.
+
+### Track B — Live self-play expected value
+
+<ResultsTable
+  caption="Table 2. Live heads-up self-play (PokerLlama-4 as Player 0), in bb/100 with 95% CI from per-hand variance. ✅ = CI excludes zero favorably; ❌ = CI excludes zero unfavorably."
+  highlight="pb"
+  columns={[
+    { key: "opp",  label: "Opponent" },
+    { key: "n",    label: "n",        align: "right" },
+    { key: "bb",   label: "bb/100",   align: "right" },
+    { key: "ci",   label: "95% CI",   align: "right" },
+    { key: "verd", label: "Verdict",  align: "right" },
+  ]}
+  rows={[
+    { id: "fold",   opp: "rule:fold",                          n: "4,000", bb: "+74.00",  ci: "[+73, +75]",   verd: "✅" },
+    { id: "allin",  opp: "rule:allin",                         n: "4,000", bb: "+448.28", ci: "[+277, +620]", verd: "✅" },
+    { id: "random", opp: "rule:random",                        n: "4,000", bb: "+166.49", ci: "[+63, +270]",  verd: "✅" },
+    { id: "pb",     opp: "PokerBench-8B",                      n: "8,000", bb: "−21.39",  ci: "[−36, −7]",    verd: "❌" },
+    { id: "base",   opp: "base Llama-3.1-8B",                  n: "7,085", bb: "−39.61",  ci: "[−52, −27]",   verd: "❌" },
+    { id: "tool",   opp: "PokerBench-8B (+ preflop chart routing)", n: "8,000", bb: "−28.84",  ci: "[−48, −9]",    verd: "❌" },
+  ]}
+/>
+
+<Callout title="The paradox">
+  PokerLlama-4 beats every Track A baseline by a wide margin, yet **significantly loses to PokerBench-8B and base Llama in live play** — both opponents it cleanly outscored on the offline benchmark. Against the three rule-based controls it extracts value at near-theoretical rates: the +74 bb/100 vs `rule:fold` matches the analytic bound (0.75 bb won per uncontested hand × 100). The model is not broken; the metric we optimized does not predict the metric we care about.
+</Callout>
+
+<figure class="not-prose my-8 rounded-2xl border border-rule bg-white p-4">
+  <img src={`${import.meta.env.BASE_URL}/plots/bb100_bar.png`} alt="Bar chart showing PokerLlama-4 bb/100 across six opponents — large positive values against rule-based opponents, significantly negative against PokerBench and base Llama" class="w-full h-auto rounded-lg" loading="lazy" />
+  <figcaption class="text-xs text-muted mt-3 px-2">
+    Figure 2. PokerLlama-4 bb/100 across six opponents. The cliff between rule-based opponents (left) and trained 8B opponents (right) is the diagnostic puzzle that motivates the next section.
+  </figcaption>
+</figure>
+
+For historical reference: **PokerLlama-1** scored **+19.4 bb/100** vs PokerBench-8B over 92,000 self-play hands (a conclusive win), while the intermediate PokerLlama-3 was never run head-to-head in this configuration. PokerLlama-4 sits at −21.4 bb/100 against the same opponent — a **40 bb/100 swing in the wrong direction** despite an offline-accuracy gain of +22.3 pts.

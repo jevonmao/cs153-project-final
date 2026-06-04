@@ -1,0 +1,60 @@
+---
+const sections = [
+  { id: "tldr",        label: "TL;DR" },
+  { id: "abstract",    label: "Abstract" },
+  { id: "background",  label: "Background" },
+  { id: "method",      label: "Method" },
+  { id: "results",     label: "Results" },
+  { id: "diagnostics",   label: "Diagnostics" },
+  { id: "cross-cutting", label: "Cross-cutting" },
+  { id: "gallery",       label: "Range gallery" },
+  { id: "ablations",   label: "Ablations" },
+  { id: "discussion",  label: "Discussion" },
+  { id: "artifacts",   label: "Artifacts" },
+  { id: "citation",    label: "Citation" },
+];
+---
+
+<nav class="hidden xl:block fixed top-1/2 left-6 -translate-y-1/2 z-40">
+  <ul class="space-y-1.5 text-xs">
+    {sections.map((s) => (
+      <li>
+        <a
+          href={`#${s.id}`}
+          class="group flex items-center gap-2 text-muted hover:text-ink transition-colors"
+          data-section={s.id}
+        >
+          <span class="block w-4 h-px bg-muted/60 group-hover:bg-ink group-hover:w-6 transition-all"></span>
+          <span class="tracking-wide uppercase">{s.label}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<script>
+  // Highlight the side-nav entry corresponding to the section currently
+  // closest to the viewport top. Pure DOM, no framework.
+  const links = document.querySelectorAll<HTMLAnchorElement>('[data-section]');
+  const targets = Array.from(links)
+    .map((a) => ({ a, el: document.getElementById(a.dataset.section!) }))
+    .filter((t): t is { a: HTMLAnchorElement; el: HTMLElement } => !!t.el);
+
+  function update() {
+    const y = window.scrollY + 120;
+    let active = targets[0];
+    for (const t of targets) if (t.el.offsetTop <= y) active = t;
+    for (const t of targets) {
+      const on = t === active;
+      t.a.classList.toggle('text-ink', on);
+      t.a.classList.toggle('font-medium', on);
+      const bar = t.a.querySelector('span');
+      if (bar) {
+        bar.classList.toggle('!bg-accent', on);
+        bar.classList.toggle('!w-8', on);
+      }
+    }
+  }
+  update();
+  window.addEventListener('scroll', update, { passive: true });
+</script>

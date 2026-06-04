@@ -1,0 +1,24 @@
+### The metric inversion is the actual finding
+
+The headline result — 83.96% offline action accuracy, the project's all-time record on the held-out evaluation split — is technically true. But the more interesting research observation is that this metric *does not predict* live expected value against trained opponents, and that the gap is structural rather than implementation-level. The chain is:
+
+1. Test-set type accuracy measures alignment with sampled labels *a ∼ π<sub>⋆</sub>(·|s)*, where π<sub>⋆</sub> is a mixed equilibrium strategy.
+2. Greedy decoding selects argmax<sub>a</sub> π<sub>θ</sub>(a|s), which under a converged fit approximates the modal action of π<sub>⋆</sub>(·|s).
+3. The modal action of an equilibrium policy is approximately Nash against an opponent who also plays at equilibrium.
+4. PokerBench-8B and base Llama are not balanced opponents. PokerBench over-folds and rarely 3-bets; base Llama almost never folds.
+5. Against either, the exploit action a<sup>★</sup>(s) — the EV-maximizing action against that specific opponent — differs from the modal action of the equilibrium. The optimization target we trained on does not contain the opponent's identity as a covariate.
+
+The uncomfortable conclusion for the standard supervised-fine-tuning pipeline is that *improving the offline metric we have data for can worsen the live metric we care about*, when the offline metric encodes the wrong invariance.
+
+### Limitations
+
+- **Bet-space discretization.** The live-play simulator discretizes bets into a five-action space; the corpus and the GTO Wizard reference solve over a much wider continuous space. The mismatch likely understates PokerLlama-4 more than it understates rule-based opponents, because the equilibrium policy near a missing bet size cannot be reproduced by a coarsening that maps it to the nearest snap. A live evaluation against the original continuous-bet agent is the cleanest follow-up.
+- **Opponent identity.** PokerBench-8B is itself a supervised-fine-tuned model on a different poker corpus. Beating or losing to it measures an exploitation matchup, not a Nash quality. The ideal benchmark opponent is the equilibrium itself; we did not have the budget to ship a head-to-head against the live solver.
+- **Teacher quality on the unaudited slice.** The hand-class audit drops 21.7% of teacher reasoning traces on the solver source slice for categorical errors. The GTO Wizard source slice lacks the per-spot hand-class ground truth needed to apply the same audit. We assume a similar but unmeasured residual error rate on that slice, which likely accounts for some of the chain-of-thought regression in §Ablations.
+- **Greedy decoding.** All offline numbers and all live-play numbers use greedy decoding. Temperature sampling at the policy distribution would in principle recover the mixed-strategy character — but at the cost of action-accuracy, since the gold labels are themselves single samples. The right experiment is sampling at temperature 1, then evaluating live EV; we leave it open.
+
+### Future work
+
+The natural next experiment is **opponent-conditioned fine-tuning**. Collect self-play trajectories against a known-exploitable opponent (PokerBench-8B, or base Llama, or a deliberately biased rule-based agent); for each decision, compute the counterfactual EV of each legal action under the opponent's revealed tendencies; label each spot with the EV-maximizing action *a<sup>★</sup>(s; π<sub>opp</sub>)*; and add this slice to the training mix. This trains the exploit signal that the equilibrium corpus structurally lacks, at the cost of opponent-rollout compute per spot. A cheaper alternative is in-context conditioning: prepend opponent-frequency statistics (estimated online from observed actions) to the prompt and rely on the model's in-context adaptation. The diagnostic-D6 prediction is concrete: opponent-conditioned supervision should improve live-play bb/100 against the specific training opponent and may slightly reduce offline type accuracy on the equilibrium-labelled HoldemEval-31k split — the same metric inversion, run in reverse.
+
+A second direction is to **swap the live-play opponent for the equilibrium itself**. PokerLlama-4's mean-of-mixed-strategy policy should match a balanced opponent much better than it matches PokerBench-8B. A meaningful win in that matchup would recover the test-accuracy-to-live-EV pipeline — just for a different deployment target.

@@ -1,0 +1,15 @@
+---
+const { items } = Astro.props;
+---
+
+<div class="grid md:grid-cols-2 gap-4 not-prose">
+  {items.map((item: any, i: number) => (
+    <div class="rounded-lg border border-rule bg-white p-5">
+      <div class="flex items-baseline gap-3">
+        <span class="display-number text-2xl text-accent">0{i + 1}</span>
+        <h3 class="font-medium text-ink leading-snug">{item.title}</h3>
+      </div>
+      <p class="mt-3 text-sm text-muted leading-relaxed">{item.body}</p>
+    </div>
+  ))}
+</div>

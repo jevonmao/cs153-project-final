@@ -1,0 +1,41 @@
+# PokerLLAMA — Python dependencies (Python 3.11)
+#
+# Versions mirror the `pokerLLM` conda environment used for the project
+# (see configs/environment.yml for the fully-frozen lockfile, including the
+# transitive deps). For a from-scratch install:  pip install -r requirements.txt
+#
+# NOTE: the offline evaluation quickstart (eval/gto_dataset_eval_analyze.py and
+# tests/smoke_test.py) uses only the Python standard library and needs NONE of
+# the packages below. Install these only to run inference / training / live play.
+
+# ── Core model stack (inference + fine-tuning) ─────────────────────────────
+torch==2.11.0
+transformers==5.8.1
+tokenizers==0.22.2
+accelerate==1.13.0
+safetensors==0.7.0
+sentencepiece==0.2.1
+huggingface-hub==1.14.0
+datasets==4.8.5
+peft>=0.11            # LoRA / QDoRA fine-tuning (scripts/, smoke_finetune.py)
+trl>=0.9              # SFT trainer fallback (researcher-api-client/scripts/train_sft.py)
+
+# ── GTO Wizard live-play client & data collection ─────────────────────────
+httpx==0.28.1
+tenacity==9.1.4
+pydantic>=2.5
+fire==0.7.1
+structlog==25.5.0
+
+# ── LLM-vs-LLM self-play (llm_vs_llm.py) ───────────────────────────────────
+rlcard>=1.2.0         # no-limit hold'em simulator
+treys>=0.1.8          # Monte-Carlo equity for the EV-adjustment control variate
+anthropic>=0.40       # Claude agents (default self-play opponent)
+openai>=1.40          # API-model baselines (eval/llm_api_client.py)
+
+# ── Analysis & plotting ────────────────────────────────────────────────────
+numpy==2.4.4
+pandas==3.0.3
+matplotlib>=3.8
+tqdm==4.67.3
+zstandard>=0.22       # decode compressed solver outputs (solver/scripts/)

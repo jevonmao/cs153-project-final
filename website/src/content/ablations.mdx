@@ -1,0 +1,50 @@
+import ResultsTable from "../components/ResultsTable.astro";
+import Callout from "../components/Callout.astro";
+
+The diagnostic hypothesis makes a falsifiable prediction: the two natural improvements one would reach for — adding inference-time reasoning, and replacing the model's preflop policy with the equilibrium chart — should *not* recover the live-play loss, because neither of them changes the postflop mean-of-mixed-strategy policy. We ran both ablations and confirmed the prediction.
+
+### Ablation 1 — Chain-of-thought at inference
+
+PokerLlama-4's corpus contains direct and chain-of-thought variants for the same underlying decisions, gated by the system-prompt mode discriminator. Switching inference into chain-of-thought mode on HoldemEval-31k:
+
+<ResultsTable
+  caption="Table 3a. Direct vs chain-of-thought inference on the held-out evaluation split. Reasoning conditioning degrades action accuracy by 3.2 pts."
+  columns={[
+    { key: "mode", label: "Inference mode" },
+    { key: "n",    label: "n",         align: "right" },
+    { key: "parse", label: "Parse %",  align: "right" },
+    { key: "acc",   label: "Type Acc", align: "right" },
+  ]}
+  rows={[
+    { id: "d", mode: "PokerLlama-4 — direct", n: "31,105", parse: "100.0%", acc: "83.96%" },
+    { id: "c", mode: "PokerLlama-4 — chain-of-thought", n: "31,105", parse: "99.99%", acc: "80.77%" },
+  ]}
+/>
+
+Chain-of-thought is **3.2 pts worse**, not better. Two factors are visible in the per-spot logs. First, residual teacher error: the 21.7% hand-class error rate documented in §Method is filtered out of the solver slice but persists, unmeasured, in the GTO Wizard slice. Second, and more fundamental: when the model writes out an explicit rationale, the reasoning text sometimes commits to a plausible alternative the teacher mentioned in passing, pulling the final action away from the modal gold. Reasoning increases variance around the same target distribution rather than shifting the target.
+
+### Ablation 2 — Preflop equilibrium chart routing in live play
+
+The PokerLlama-3 program (postflop specialist + equilibrium preflop chart) established that routing preflop decisions through a deterministic lookup against the same equilibrium range chart used by GTO Wizard recovers near-perfect preflop accuracy. We applied the same routing to PokerLlama-4 in live play against PokerBench-8B:
+
+<ResultsTable
+  caption="Table 3b. PokerLlama-4 vs PokerBench-8B with and without preflop equilibrium chart routing. The chart makes the live result worse, not better."
+  columns={[
+    { key: "var", label: "Variant" },
+    { key: "n",   label: "n",      align: "right" },
+    { key: "bb",  label: "bb/100", align: "right" },
+    { key: "ci",  label: "95% CI", align: "right" },
+  ]}
+  rows={[
+    { id: "n", var: "PokerLlama-4 (native preflop)",            n: "8,000", bb: "−21.39", ci: "[−36, −7]" },
+    { id: "t", var: "PokerLlama-4 + equilibrium chart routing", n: "8,000", bb: "−28.84", ci: "[−48, −9]" },
+  ]}
+/>
+
+<Callout title="Why the chart hurts">
+
+PokerLlama-4's native preflop policy <em>was already winning preflop</em>: D4 shows it collects +54 bb/100 over preflop-ending hands. That edge comes from PokerLlama-4's small, frequent open-raises (modal action ≈ 78%) which PokerBench-8B over-folds against. The equilibrium chart plays a tighter, balanced range that surrenders that exploit edge to PokerBench while doing nothing about the postflop bleed where the loss actually originates. Net effect: lose +54 of preflop edge, keep −143 of postflop deficit, end up at −29.
+
+</Callout>
+
+Both ablations confirm the diagnostic conclusion: **the bottleneck is neither the model's preflop policy nor its access to reasoning.** It is the mean-of-mixed-strategy postflop policy itself, which neither modification changes.

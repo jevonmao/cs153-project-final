@@ -1,0 +1,33 @@
+---
+const { caption, columns, rows, highlight } = Astro.props;
+---
+
+<figure class="not-prose my-8">
+  <div class="overflow-x-auto rounded-lg border border-rule bg-white">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-rule bg-paper/50">
+          {columns.map((c: any) => (
+            <th class={`text-left font-medium text-ink px-4 py-3 ${c.align === 'right' ? 'text-right font-mono' : ''}`}>
+              {c.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row: any) => (
+          <tr class={`border-b border-rule/60 last:border-0 ${row.id === highlight ? 'bg-accent/5' : ''}`}>
+            {columns.map((c: any) => (
+              <td class={`px-4 py-3 ${c.align === 'right' ? 'text-right font-mono tabular-nums' : ''} ${row.id === highlight ? 'font-semibold text-ink' : 'text-ink/90'}`}>
+                {row[c.key] ?? '—'}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  {caption && (
+    <figcaption class="text-xs text-muted mt-3 px-1">{caption}</figcaption>
+  )}
+</figure>

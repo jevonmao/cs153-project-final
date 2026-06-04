@@ -1,0 +1,81 @@
+import ResultsTable from "../components/ResultsTable.astro";
+import Callout from "../components/Callout.astro";
+import BarMeter from "../components/BarMeter.astro";
+
+The Track-A and Track-B headline numbers describe the present-work model in isolation. A second pass through the per-shard evaluation logs surfaces three additional findings that further contextualize the offline benchmark and frame what the specialized distillation actually delivered.
+
+### F1 — Every model hits the river wall
+
+A pattern visible across every model evaluated, from the un-tuned base through frontier zero-shot reasoning systems, is that accuracy collapses on the river. The drop is universal — not a fine-tuning artifact — and identifies the river as the structurally hardest street, presumably because no remaining cards can disambiguate the opponent's range.
+
+<ResultsTable
+  caption="Table F1. Top-1 action accuracy by street on a 3,201-decision held-out split (post-correction; smaller than HoldemEval-31k but covers the frontier-model evaluations). Every model loses ground moving from turn to river."
+  highlight="v2"
+  columns={[
+    { key: "model",   label: "Model" },
+    { key: "preflop", label: "Preflop", align: "right" },
+    { key: "flop",    label: "Flop",    align: "right" },
+    { key: "turn",    label: "Turn",    align: "right" },
+    { key: "river",   label: "River",   align: "right" },
+    { key: "drop",    label: "Δ turn→river", align: "right" },
+  ]}
+  rows={[
+    { id: "base", model: "base Llama-3.1-8B",        preflop: "30.4%", flop: "31.7%", turn: "29.5%", river: "21.6%", drop: "−7.9 pp" },
+    { id: "pb",   model: "PokerBench-8B",            preflop: "20.1%", flop: "29.2%", turn: "40.1%", river: "52.4%", drop: "+12.3 pp" },
+    { id: "ds",   model: "DeepSeek-V4-Pro (zero-shot)", preflop: "63.4%", flop: "67.5%", turn: "57.6%", river: "53.5%", drop: "−4.1 pp" },
+    { id: "gpt",  model: "GPT-4.1 (zero-shot)",      preflop: "68.0%", flop: "72.9%", turn: "67.7%", river: "62.4%", drop: "−5.3 pp" },
+    { id: "v2",   model: "PokerLlama-2 (postflop specialist + chart)", preflop: "72.0%", flop: "81.9%", turn: "75.9%", river: "67.0%", drop: "−8.9 pp" },
+  ]}
+/>
+
+PokerBench's reversed pattern — *better* on later streets than early ones — is the signature of a model that has not learned to leverage preflop range information and is largely guessing on the opening streets. Every other model degrades cleanly toward the river. PokerLlama-2 maintains the highest absolute river accuracy of any model evaluated (67.0%), opening a 4.6-point margin over the strongest frontier zero-shot baseline at the street where reasoning is hardest.
+
+### F2 — Bet sizing emerged for free
+
+The action-type leaderboard reports a single accuracy figure per model and quietly buries a second axis: the *amount* of every bet/raise decision. On the 726 bet and raise decisions in the corrected evaluation split, the project's fine-tuned models are the only systems with sub-10% median relative error — and the only ones with a meaningful share of decisions falling inside ±10% of the gold bet size:
+
+<ResultsTable
+  caption="Table F2. Bet-amount accuracy on the corrected 3,201-decision split (726 bet/raise decisions scored). Specialized fine-tuning is the only path to a sub-10% bet-sizing error band."
+  highlight="ours"
+  columns={[
+    { key: "model",  label: "Model" },
+    { key: "med",    label: "Median rel. err.", align: "right" },
+    { key: "within", label: "Within ±10% of gold", align: "right" },
+  ]}
+  rows={[
+    { id: "ours",   model: "PokerLlama-1",      med: "0.0%",   within: "67.8%" },
+    { id: "gpt",    model: "GPT-4.1",           med: "11.1%",  within: "25.3%" },
+    { id: "base",   model: "base Llama-3.1-8B", med: "195.9%", within: "4.1%" },
+    { id: "pb",     model: "PokerBench-8B",     med: "471.4%", within: "0.0%" },
+  ]}
+/>
+
+This is the cleanest case in the project where specialized-corpus distillation produces a capability — calibrated continuous bet sizing — that none of the larger zero-shot baselines learn. The action-type leaderboard understates how much of the live-play decision space distillation actually covers: choosing *whether* to bet is only part of the problem, and choosing *how much* is the part that frontier models silently get wrong.
+
+### F3 — Specific call-spot leak in the strongest zero-shot baseline
+
+The strongest zero-shot reasoning baseline on this benchmark — **DeepSeek-V4-Pro** — reaches 62.9% overall but exhibits one striking bias: on spots where the gold action is **call**, DeepSeek predicts correctly only **222 / 748 = 29.7%** of the time, folding 334 of those hands instead. The reasoning-trace feature does not repair the bias.
+
+<figure class="not-prose my-8 rounded-2xl border border-rule bg-white overflow-hidden">
+  <div class="grid grid-cols-[1fr_auto] gap-x-6 gap-y-3 p-5 md:p-6 text-sm items-center">
+    <div class="text-xs uppercase tracking-widest text-muted">Call-spot accuracy</div>
+    <div></div>
+
+    <div class="text-ink font-medium">PokerLlama-1</div>
+    <div class="min-w-[260px]"><BarMeter value={94.7} tone="accent" label="708 / 748 · 94.7%" /></div>
+
+    <div class="text-ink font-medium">GPT-4.1 (zero-shot)</div>
+    <div><BarMeter value={71.0} tone="ink" label="≈ 71%" /></div>
+
+    <div class="text-ink font-medium">DeepSeek-V4-Pro (zero-shot)</div>
+    <div><BarMeter value={29.7} tone="muted" label="222 / 748 · 29.7%" /></div>
+
+    <div class="text-ink font-medium">base Llama-3.1-8B</div>
+    <div><BarMeter value={18.0} tone="muted" label="≈ 18%" /></div>
+  </div>
+  <figcaption class="text-xs text-muted px-6 pb-5">
+    Figure F3. Accuracy on the 748 gold-<em>call</em> spots in the corrected evaluation split. Frontier reasoning models default to fold under uncertainty; the distilled model has learned patient calling that explicit chain-of-thought does not produce.
+  </figcaption>
+</figure>
+
+The interpretation is concrete: reasoning-trace decoding biases the model toward decisive actions it can justify in prose (fold, raise), and away from the action that requires the smallest verbal commitment (call). Distillation from a mixed-strategy corpus has no such bias, and the call-accuracy gap is the largest single per-action-class advantage the project's specialized model holds over any frontier baseline.

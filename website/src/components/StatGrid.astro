@@ -1,0 +1,18 @@
+---
+// Large-number stat grid for the headline metrics under the hero.
+const { items } = Astro.props;
+---
+
+<div class="not-prose grid grid-cols-2 md:grid-cols-4 gap-px bg-rule rounded-2xl overflow-hidden border border-rule">
+  {items.map((it: any) => (
+    <div class="bg-white p-5 md:p-6">
+      <p class="text-xs tracking-widest uppercase text-muted">{it.label}</p>
+      <p class={`mt-2 font-serif font-bold text-3xl md:text-4xl leading-none tracking-tight ${it.tone === 'accent' ? 'text-accent' : 'text-ink'}`}>
+        {it.value}
+      </p>
+      {it.foot && (
+        <p class="mt-2 text-xs text-muted leading-snug">{it.foot}</p>
+      )}
+    </div>
+  ))}
+</div>

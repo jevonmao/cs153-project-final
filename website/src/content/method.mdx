@@ -1,0 +1,39 @@
+### The HoldemMix-606k corpus
+
+We assemble a 606,630-record training corpus from two source distributions and two inference-mode conditions. Let 𝒟<sub>GTOW</sub> denote a held-out interaction split collected against the GTO Wizard agent (248,931 decisions, partitioned by hand identifier from the evaluation set) and 𝒟<sub>solver</sub> a slice from a CFR postflop-solver SFT corpus (54,384 decisions surviving the audit below). For each source the corpus contains both a direct-supervision condition (*s*, *a*) and a chain-of-thought condition (*s*, *c*, *a*) where *c* is a teacher-generated rationale:
+
+<div class="math-display">𝒟 &nbsp;=&nbsp; 𝒟<sub>GTOW</sub><sup>cot</sup> (248,931) &nbsp;∪&nbsp; 𝒟<sub>GTOW</sub><sup>dir</sup> (248,931) &nbsp;∪&nbsp; 𝒟<sub>solver</sub><sup>cot</sup> (54,384) &nbsp;∪&nbsp; 𝒟<sub>solver</sub><sup>dir</sup> (54,384)</div>
+
+A mode discriminator in the system prompt switches between the two inference modes, so a single model serves both. Records are shuffled deterministically.
+
+**Prompt-distribution normalization.** The solver source originally embedded equity, expected-value, and range-statistic side information that no live evaluation prompt carries. A deterministic preprocessing pass aligns every solver record to the GTO Wizard prompt distribution and rewrites preflop narratives to a single canonical form, eliminating a covariate shift that would otherwise reward the solver slice for off-distribution information at training time.
+
+**Hand-class audit.** Teacher rationales contain hand-class assertions ("open-ended straight draw," "made flush," "pair," "high-card king"). For each rationale we compute the actual hand class κ(*h*, *b*) from the hole cards and board and reject the record if the rationale contradicts κ. The audit rejects **15,054 / 69,438 (21.7%)** of solver chain-of-thought records — substantially higher than the 1–5% rate we anticipated. Top reject categories are claimed-flush-or-straight when only a pair is present (≈ 7k records) and claimed-pair when only high-card (≈ 2.9k). The GTO-Wizard chain-of-thought slice lacks per-spot ground-truth hand classes and is left unaudited; we treat residual teacher errors on that slice as a limitation.
+
+### Training
+
+The base model is **Llama-3.1-8B-Instruct**. We train a LoRA adapter
+
+<div class="math-display">W′ &nbsp;=&nbsp; W + ΔW, &nbsp;&nbsp; ΔW = (α/r) · BA, &nbsp;&nbsp; A ∈ ℝ<sup>r × d<sub>in</sub></sup>, &nbsp; B ∈ ℝ<sup>d<sub>out</sub> × r</sup></div>
+
+at rank *r* = 128, scaling *α* = 256, dropout 0.05, applied to all seven linear projections of each transformer block. This produces ≈ 335M trainable parameters (4.2% of the 8B base). The objective is the standard supervised cross-entropy on **assistant tokens only**,
+
+<div class="math-display">ℒ(θ) &nbsp;=&nbsp; − Σ<sub>i</sub> Σ<sub>t ∈ 𝒯<sub>i</sub></sub> log π<sub>θ</sub>(y<sub>i,t</sub> | y<sub>i,&lt;t</sub>, x<sub>i</sub>),</div>
+
+where 𝒯<sub>i</sub> masks the prompt and includes only the response tokens of example *i*. Training runs for one epoch over 𝒟 — approximately 19,700 optimizer steps — with an effective batch
+
+<div class="math-display">B<sub>eff</sub> &nbsp;=&nbsp; N<sub>GPU</sub> · B<sub>per</sub> · G<sub>accum</sub> &nbsp;=&nbsp; 4 · 8 · 1 &nbsp;=&nbsp; 32</div>
+
+on four 80 GB accelerators in bf16. The optimizer is paged 8-bit AdamW; the learning rate follows a cosine schedule with 2% warmup and peak η = 2 × 10⁻⁴. Wall time is approximately six hours. We adopt the checkpoint at which held-out cross-entropy converges (eval loss 0.0873); subsequent steps do not improve eval loss. We refer to this checkpoint as **PokerLlama-4**.
+
+### Evaluation protocol
+
+**Track A — Offline action accuracy.** We score each model by top-1 action match against gold on a 31,105-decision held-out split, **HoldemEval-31k**, partitioned out of 𝒟 by hand identifier so that no hand-level leakage exists. Decoding is greedy; the chat template, system prompt, and action-tag format match training byte-for-byte. We report type accuracy (5-class action match), direction accuracy (aggressive vs. passive), and median relative bet-amount error. All baselines are run through the identical harness.
+
+**Track B — Live self-play expected value.** We measure expected value in a heads-up no-limit simulator at 200 BB starting stacks, in big blinds per hundred hands (bb/100). The 95% confidence interval is the per-hand-variance estimator
+
+<div class="math-display">μ̂ &nbsp;±&nbsp; 1.96 · σ̂ / √n</div>
+
+over *n* independent hands; each matchup runs as a sharded array totaling 4,000 – 8,000 hands. The simulator discretizes bets into a five-action space \{fold, check/call, raise-half-pot, raise-pot, all-in\}, which we treat as a limitation in §Discussion.
+
+Opponents include two trained 8B language-model baselines (**PokerBench-8B**, base **Llama-3.1-8B-Instruct**) and three deterministic reference policies (**rule:fold**, **rule:allin**, **rule:random**) as sanity controls. We additionally evaluate two ablations of PokerLlama-4 itself: chain-of-thought conditioning at inference, and the same model with preflop decisions routed through the same equilibrium range chart used by PokerLlama-3.

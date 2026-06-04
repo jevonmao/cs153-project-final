@@ -1,0 +1,11 @@
+/target
+/target.bak
+Cargo.lock
+/data/solves/
+/data/training/
+/data/dataset_100k/
+/data/dataset_100k_v2/
+/data/distill_v1/
+/solves-combo-full/
+__pycache__/
+*.egg-info/

@@ -1,0 +1,48 @@
+---
+const { title, tagline, author, affiliation, links } = Astro.props;
+---
+
+<header class="border-b border-rule">
+  <div class="max-w-4xl mx-auto px-6 py-16 md:py-24">
+    <p class="text-sm tracking-widest uppercase text-muted mb-6">
+      CS 153 · Stanford University · Spring 2026
+    </p>
+
+    <h1 class="text-4xl md:text-5xl lg:text-6xl font-serif font-bold leading-tight tracking-tight">
+      {title}
+    </h1>
+
+    <p class="mt-6 text-lg md:text-xl text-muted max-w-3xl">
+      {tagline}
+    </p>
+
+    <div class="mt-8 flex items-center gap-3 text-sm text-ink">
+      <span class="font-medium">{author}</span>
+      <span class="text-muted">·</span>
+      <span class="text-muted">{affiliation}</span>
+    </div>
+
+    <div class="mt-10 flex flex-wrap gap-3">
+      {links.map((l: any) => (
+        <a class={l.primary ? "pill" : "pill pill-ghost"} href={l.href} target={l.external ? "_blank" : undefined} rel={l.external ? "noopener" : undefined}>
+          <span>{l.icon}</span>
+          <span>{l.label}</span>
+        </a>
+      ))}
+    </div>
+
+    <div class="mt-16 rounded-2xl bg-white p-4 border border-rule shadow-sm">
+      <img
+        src={`${import.meta.env.BASE_URL}/plots/accuracy_bar.png`}
+        alt="Bar chart of action-type accuracy on HoldemEval-31k: PokerLlama-4 83.96%, PokerLlama-1 61.62%, PokerLlama-2 55.82%, PokerBench-8B 30.63%, base Llama 28.75%"
+        loading="eager"
+        class="w-full h-auto rounded-lg"
+      />
+      <p class="text-xs text-muted mt-3 px-2">
+        Figure 1. Top-1 action-type accuracy on HoldemEval-31k (n = 31,105 held-out decisions).
+        <strong class="text-ink">PokerLlama-4</strong> (this work) sets the project record,
+        +22 pts over PokerLlama-1 and +28 pts over the postflop specialist on identical inputs.
+      </p>
+    </div>
+  </div>
+</header>

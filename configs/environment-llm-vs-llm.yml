@@ -1,0 +1,40 @@
+# Conda environment for running llm_vs_llm.py (LLM-vs-LLM HU NLHE self-play).
+#
+# Create on the server:
+#   conda env create -f environment-llm-vs-llm.yml
+#   conda activate llm-vs-llm
+#   python llm_vs_llm.py ...
+#
+# torch installs a CUDA build by default on Linux. If after install
+# `python -c "import torch; print(torch.cuda.is_available())"` prints False,
+# reinstall torch for your driver's CUDA (check the version in `nvidia-smi`):
+#   pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/cu121
+# (cu121 needs driver >= 525; cu124 >= 550. Pick the one matching nvidia-smi.)
+#
+# bitsandbytes is only needed for --hf-8bit (two 8B models on one 24GB GPU).
+#
+# Note: conda runs the pip: section with THIS env's own pip — not any
+# `pip` on your PATH (e.g. ~/.local/bin/pip). So `conda env create` installs
+# everything into the env correctly. When working in the env by hand, still
+# use `python -m pip ...`, never bare `pip`, since ~/.local/bin/pip shadows it.
+name: llm-vs-llm
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - torch
+      - transformers
+      - accelerate
+      - bitsandbytes
+      - rlcard
+      - treys
+      - tqdm
+      - openai
+      - anthropic
+
+# Ignore ~/.local user site-packages inside this env — prevents stray
+# user-installed packages from shadowing the env's versions at runtime.
+variables:
+  PYTHONNOUSERSITE: "1"

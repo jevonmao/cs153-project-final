@@ -1,0 +1,72 @@
+# ── Python ────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# ── Environments & secrets ─────────────────────────────────────────────────
+.env
+.env.*
+.venv/
+venv/
+env/
+*.key
+
+# ── OS / editor ────────────────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
+.claude/
+
+# ── Caches ─────────────────────────────────────────────────────────────────
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ── Rust solver build artifacts ────────────────────────────────────────────
+solver/target/
+solver/target.bak/
+**/target/
+
+# ── Large solver outputs (regenerable; not shipped) ────────────────────────
+solver/data/solves/
+solver/data/training/
+solver/data/dataset_100k*/
+solver/data/dataset_1m*/
+solver/data/distill_v1/
+solves_combo/
+*.solve
+
+# ── Training data & model artifacts (live on the HF Hub) ───────────────────
+researcher-api-client/src/data/
+researcher-api-client/outputs/
+researcher-api-client/wandb/
+wandb/
+*.safetensors
+*.bin
+checkpoints/
+
+# ── Large CoT reasoning-trace outputs (regenerable) ────────────────────────
+eval/results/reasoning_traces_*.jsonl
+
+# ── Run logs & SLURM dumps ─────────────────────────────────────────────────
+logs/
+*.out
+run.out
+nohup.out
+
+# ── JS / web ───────────────────────────────────────────────────────────────
+node_modules/
+website/dist/
+.astro/
+*.next/
+
+# Regenerable combo-solve index cache (contains local absolute paths)
+gto_lookup/.index.pkl

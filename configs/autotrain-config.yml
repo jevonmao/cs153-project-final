@@ -1,0 +1,76 @@
+# AutoTrain Advanced config — LoRA SFT of Llama-3.1-8B-Instruct on the GTO
+# Wizard ShareGPT dataset.  Submitted to HF-hosted GPU via `autotrain`.
+#
+# Prereqs:
+#   - Dataset already uploaded:    scripts/push_hub_dataset.py
+#   - `pip install autotrain-advanced` in the pokerLLM env
+#   - `export HF_TOKEN=$(hf auth print-token)`  (AutoTrain reads ${HF_TOKEN})
+#   - HF billing enabled (Spaces GPU is paid per minute)
+#
+# Launch:
+#   export HF_TOKEN=$(hf auth print-token)
+#   autotrain --config scripts/autotrain-config.yml
+#
+# Tweak `backend` for speed/cost trade-off:
+#   spaces-a10g-large  — A10 24GB,  ~$1.05/hr   (~7-9h for full run)
+#   spaces-l4x1        — L4  24GB,  ~$0.80/hr   (~9-12h, cheapest)
+#   spaces-a100-large  — A100 80GB, ~$4.13/hr   (~3-4h, fastest)
+# Pick a 24GB+ GPU; LoRA SFT on 8B fits comfortably.
+#
+# Note: AutoTrain's SFT trainer trains on the full sequence (prompt+completion),
+# not assistant-only.  Our completions (`<action>...</action>` ≈ 10 tokens) are
+# short relative to the prompt, so most gradient signal goes to predicting the
+# (English) prompt — that's mostly a no-op for a pre-instructed Llama and
+# doesn't hurt convergence on the action labels.
+
+task: llm-sft
+base_model: meta-llama/Meta-Llama-3.1-8B-Instruct
+project_name: llama31-8b-gtow-lora
+log: tensorboard
+
+backend: spaces-a10g-large
+
+data:
+  path: jevonmao/gtow-llama-sft
+  train_split: train
+  # AutoTrain 0.8.36 has a bug in `process_data_with_chat_template` that
+  # crashes when `valid_split` + `chat_template` are both set.  Until that's
+  # fixed upstream we skip in-training eval; the held-out `test` split on the
+  # Hub is still available for post-training functional eval via pokerbench.py.
+  valid_split: null
+  chat_template: tokenizer        # use the model's built-in Llama-3.1 template
+  column_mapping:
+    text_column: messages
+
+params:
+  trainer: sft
+  block_size: 1024
+  model_max_length: 1024
+  epochs: 3
+  batch_size: 1
+  gradient_accumulation: 16
+  lr: 2.0e-4
+  optimizer: paged_adamw_8bit
+  scheduler: cosine
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  mixed_precision: bf16
+  # AutoTrain's `get_model` only forces bf16 weight load when quantization is
+  # set; with quantization=null the base loaded in fp32 → OOM on A10G (32 GB
+  # > 22.3 GB).  Use 4-bit quantized base (QLoRA) — adapters stay bf16, quality
+  # cost is small, fits A10G easily.
+  quantization: int4
+  peft: true
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules: all-linear
+  merge_adapter: true             # merge LoRA into base before pushing
+  logging_steps: 20
+  save_total_limit: 2
+  seed: 42
+
+hub:
+  username: jevonmao
+  token: ${HF_TOKEN}
+  push_to_hub: true

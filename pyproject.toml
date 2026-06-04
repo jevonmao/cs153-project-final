@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pokerllama"
+version = "0.1.0"
+description = "Fine-tuning Llama 3.1 8B to play GTO heads-up no-limit hold'em from solver-generated supervision"
+requires-python = ">=3.11"
+license = { text = "AGPL-3.0-or-later" }
+authors = [{ name = "Jevon Mao" }]
+readme = "README.md"
+
+[tool.setuptools]
+# This repo is run as scripts + first-party packages on sys.path rather than as
+# an installed distribution; we only declare the importable first-party packages.
+py-modules = []
+
+[tool.setuptools.packages.find]
+include = ["gto_lookup*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"

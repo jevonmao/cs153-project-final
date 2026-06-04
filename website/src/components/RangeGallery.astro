@@ -1,0 +1,67 @@
+---
+// Static gallery of compare overlays — each shows the equilibrium chart on
+// the left and PokerLlama-4's implicit policy on the right. No JS island
+// needed; each compare image already contains both panels side-by-side.
+const spots = [
+  { id: "SB_FIRST_ACTION", label: "SB first action" },
+  { id: "BB_VS_SB_RAISE",  label: "BB facing SB raise" },
+  { id: "SB_VS_BB_3BET",   label: "SB facing BB 3-bet" },
+  { id: "BB_VS_SB_4BET",   label: "BB facing SB 4-bet" },
+  { id: "BB_VS_SB_LIMP",   label: "BB facing SB limp" },
+];
+---
+
+<div class="not-prose">
+  <div class="grid md:grid-cols-2 gap-6">
+    {spots.map((s) => (
+      <figure class="rounded-lg border border-rule bg-white p-3 overflow-hidden">
+        <img
+          src={`${import.meta.env.BASE_URL}/plots/compare_${s.id}.png`}
+          alt={`Side-by-side range charts for ${s.label}: GTO Wizard equilibrium (left) vs PokerLlama-4's implicit policy (right). 13×13 hand grid with cell color encoding action frequency.`}
+          loading="lazy"
+          class="w-full h-auto rounded"
+        />
+        <figcaption class="text-xs text-muted mt-2 text-center font-medium">
+          {s.label}
+        </figcaption>
+      </figure>
+    ))}
+  </div>
+
+  <p class="text-sm text-muted mt-6 leading-relaxed">
+    Each chart is a 13×13 hand grid: diagonal = pairs, upper-right triangle =
+    suited, lower-left = offsuit. Cell color encodes action frequency (red =
+    raise, blue = call, gray = fold). Left of each tile shows the equilibrium
+    policy from the reference solver; right shows the model's implicit policy
+    estimated by sampling its action distribution at temperature one, twenty
+    samples per hand class. The most visible failure mode is that the
+    PokerLlama-2 backbone raises ≈ 0% in every spot, despite the equilibrium
+    raising 4 – 65% — exactly the gap that motivates routing preflop
+    decisions through the explicit equilibrium chart.
+  </p>
+
+  <div class="mt-12 grid md:grid-cols-2 gap-6">
+    <figure class="rounded-lg border border-rule bg-white p-3">
+      <img
+        src={`${import.meta.env.BASE_URL}/plots/tool_improvement.png`}
+        alt="Per-spot action-accuracy lift from routing preflop decisions through the equilibrium chart"
+        loading="lazy"
+        class="w-full h-auto rounded"
+      />
+      <figcaption class="text-xs text-muted mt-2 text-center font-medium">
+        Per-spot accuracy lift from equilibrium-chart routing (postflop-specialist baseline)
+      </figcaption>
+    </figure>
+    <figure class="rounded-lg border border-rule bg-white p-3">
+      <img
+        src={`${import.meta.env.BASE_URL}/plots/tool_freq_match.png`}
+        alt="Per-spot frequency match to the equilibrium with and without chart routing"
+        loading="lazy"
+        class="w-full h-auto rounded"
+      />
+      <figcaption class="text-xs text-muted mt-2 text-center font-medium">
+        Per-hand frequency match to the equilibrium (1 − TVD); chart routing attains 100% by construction.
+      </figcaption>
+    </figure>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+### The game and its equilibrium
+
+**Heads-up no-limit Texas hold'em at 200 big blinds (HU NLH 200BB)** is the benchmark game for poker AI: two players, zero sum, imperfect information, continuous bet sizing, and stack depth sufficient that exact equilibrium computation remains out of reach. The game's *Nash equilibrium*, also called *game-theoretically-optimal (GTO)* play, exists by Nash's theorem and can be approximated to high precision by counterfactual regret minimization. A modern solver returns, for each decision node, a **mixed strategy** — a probability distribution over the legal actions. Concretely, for a private hand *h* and public history *u*, the equilibrium policy
+
+<div class="math-display">π<sub>⋆</sub>(a | h, u) ∈ Δ(𝒜)</div>
+
+might place 23% on *raise*, 31% on *call*, and 46% on *fold*. A GTO policy is **unexploitable** by construction but only **maximally exploitative** against an opponent who also plays at equilibrium frequencies; against any deviating opponent it leaves expected value uncollected.
+
+### The distillation question
+
+If a small language model is supervised on (s<sub>i</sub>, a<sub>i</sub>) pairs with each a<sub>i</sub> ∼ π<sub>⋆</sub>(·|s<sub>i</sub>), the maximum-likelihood objective
+
+<div class="math-display">ℒ(θ) = − 𝔼<sub>(s,a) ∼ 𝒟</sub> [ log π<sub>θ</sub>(a | s) ]</div>
+
+drives the model's predicted action marginal *π<sub>θ</sub>(·|s)* toward the empirical *π<sub>⋆</sub>(·|s)*. At inference, greedy decoding selects the **modal action**
+
+<div class="math-display">â(s) = argmax<sub>a</sub> π<sub>θ</sub>(a | s),</div>
+
+which under a converged fit approximates **argmax<sub>a</sub> π<sub>⋆</sub>(a | s)** — the *expected action* of the equilibrium mixed strategy at *s*. The central observation of this work is that this approximation is the wrong target for live play, even though it is the right target for the action-label benchmark on which the field reports progress.
+
+### Where this work sits in the project
+
+This is the fifth model in a project line; the two informative reference points are:
+
+- **PokerLlama-1** — single-stage SFT on a 14k-decision GTO Wizard corpus. Honest offline accuracy 58.6%; live result **+19.4 bb/100 vs PokerBench-8B over 92,000 self-play hands** (95% CI [+12, +27]). The only earlier model with a conclusive live-play win.
+- **PokerLlama-2** — postflop-only SFT on a 60k-decision corpus, augmented at inference by an explicit preflop range-chart lookup (yielding the hybrid **PokerLlama-3**). Reached 75.1% offline accuracy on a corrected evaluation split, beating GPT-4.1 zero-shot (67.0%) by 7.6 percentage points.
+
+Both motivated **PokerLlama-4**: scale the corpus by an order of magnitude, add reasoning supervision, and unify direct and chain-of-thought inference in a single checkpoint.

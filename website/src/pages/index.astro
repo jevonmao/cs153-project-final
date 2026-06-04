@@ -1,0 +1,173 @@
+---
+import "../styles/global.css";
+import Hero          from "../components/Hero.astro";
+import Section       from "../components/Section.astro";
+import TLDR          from "../components/TLDR.astro";
+import RangeGallery  from "../components/RangeGallery.astro";
+import ArtifactCard  from "../components/ArtifactCard.astro";
+import CitationBlock from "../components/CitationBlock.astro";
+import Footer        from "../components/Footer.astro";
+import StatGrid      from "../components/StatGrid.astro";
+import SideNav       from "../components/SideNav.astro";
+
+import { Content as Abstract     } from "../content/abstract.mdx";
+import { Content as Background   } from "../content/background.mdx";
+import { Content as Method       } from "../content/method.mdx";
+import { Content as Results      } from "../content/results.mdx";
+import { Content as Diagnostics  } from "../content/diagnostics.mdx";
+import { Content as CrossCutting } from "../content/cross_cutting.mdx";
+import { Content as Ablations    } from "../content/ablations.mdx";
+import { Content as Discussion   } from "../content/discussion.mdx";
+
+const tldr = [
+  {
+    title: "A new project record on offline action accuracy.",
+    body: "PokerLlama-4 reaches 83.96% action-type accuracy on a 31,105-decision held-out split — +22 pts over the prior 8B project record and +28 pts over the postflop specialist on identical inputs.",
+  },
+  {
+    title: "But it significantly loses in live self-play.",
+    body: "Against PokerBench-8B: −21.4 bb/100 (significant). Against base Llama-3.1-8B: −39.6 bb/100 (significant). Both are opponents PokerLlama-4 cleanly outscored on the offline benchmark.",
+  },
+  {
+    title: "Sanity controls confirm the model is correctly trained.",
+    body: "It exploits rule-based opponents at near-theoretical rates: +74 bb/100 vs always-fold, +448 vs always-all-in, +166 vs uniformly-random. The training and decoding pipeline is intact.",
+  },
+  {
+    title: "Root cause: mean-of-mixed-strategy policy.",
+    body: "Greedy decoding of a model trained on a Nash mixed strategy approximates the modal equilibrium action — near-optimal against a balanced opponent, suboptimal against any deviating one. Two natural remedies — chain-of-thought inference, equilibrium-chart preflop routing — both worsen results, isolating the policy structure as the failure.",
+  },
+];
+
+const bibtex = `@misc{mao2026pokerllama,
+  title  = {PokerLlama-4: When Distilling a Nash Policy Beats the Benchmark but Loses the Game},
+  author = {Mao, Jevon},
+  year   = {2026},
+  note   = {Stanford CS 153 Final Project},
+  url    = {https://jevonmao.github.io/cs153-project/},
+}`;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PokerLlama-4 · CS 153 Final Project</title>
+    <meta
+      name="description"
+      content="Distilling a Nash equilibrium policy into an 8B language model for Heads-Up No-Limit Texas Hold'em — and what happens when the benchmark we optimize doesn't predict the live expected value we care about."
+    />
+    <meta property="og:title" content="PokerLlama-4: When Distilling a Nash Policy Beats the Benchmark but Loses the Game" />
+    <meta
+      property="og:description"
+      content="83.96% offline action accuracy. Loses live to PokerBench and base Llama. Here is why that matters."
+    />
+    <meta property="og:type" content="article" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-paper text-ink antialiased">
+    <SideNav />
+    <Hero
+      title="PokerLlama-4: When Distilling a Nash Policy Beats the Benchmark but Loses the Game"
+      tagline="We distill an equilibrium poker policy into an 8B language model, set a new project record on offline action accuracy, and discover that the metric we optimized fails to predict the live expected value we care about."
+      author="Jevon Mao"
+      affiliation="Stanford University · CS 153 Spring 2026"
+      links={[
+        { label: "Model",   href: "https://huggingface.co/jevonmao/llama31-8b-poker-mix-v1-step10k", icon: "🤗", primary: true,  external: true },
+        { label: "Dataset", href: "https://huggingface.co/datasets/jevonmao/poker-sft-mix-v1",       icon: "📊", primary: false, external: true },
+        { label: "Code",    href: "https://github.com/jevonmao/cs153-project",                       icon: "</>", primary: false, external: true },
+      ]}
+    />
+
+    <section class="border-b border-rule bg-white">
+      <div class="max-w-4xl mx-auto px-6 py-10">
+        <StatGrid items={[
+          { label: "Offline accuracy",     value: "83.96%",  tone: "accent", foot: "Top-1 action match on HoldemEval-31k (n = 31,105)" },
+          { label: "vs PokerBench-8B",     value: "−21.4",   tone: "ink",    foot: "bb/100, 95% CI [−36, −7] · n = 8,000" },
+          { label: "vs base Llama-3.1-8B", value: "−39.6",   tone: "ink",    foot: "bb/100, 95% CI [−52, −27] · n = 7,085" },
+          { label: "vs rule:fold",         value: "+74.0",   tone: "ink",    foot: "bb/100, theoretical bound met · n = 4,000" },
+        ]} />
+      </div>
+    </section>
+
+    <Section id="tldr" title="TL;DR" eyebrow="Key findings">
+      <TLDR items={tldr} />
+    </Section>
+
+    <Section id="abstract" title="Abstract" eyebrow="Summary">
+      <Abstract />
+    </Section>
+
+    <Section id="background" title="Background" eyebrow="Game, equilibrium, distillation">
+      <Background />
+    </Section>
+
+    <Section id="method" title="Method" eyebrow="Corpus, training, evaluation">
+      <Method />
+    </Section>
+
+    <Section id="results" title="Results" eyebrow="Offline accuracy and live expected value">
+      <Results />
+    </Section>
+
+    <Section id="diagnostics" title="Diagnostic analysis" eyebrow="The research contribution">
+      <Diagnostics />
+    </Section>
+
+    <Section id="cross-cutting" title="Cross-cutting findings" eyebrow="Beyond the headline number">
+      <CrossCutting />
+    </Section>
+
+    <Section id="gallery" title="Implicit preflop ranges: model vs equilibrium" eyebrow="Visualization">
+      <p class="lead">
+        The model's implicit preflop strategy, recovered by sampling its action
+        distribution at temperature one for each of the 169 hand classes, placed
+        side-by-side with the GTO Wizard equilibrium chart at each of five
+        preflop spots.
+      </p>
+      <RangeGallery />
+    </Section>
+
+    <Section id="ablations" title="Ablations" eyebrow="What didn't help">
+      <Ablations />
+    </Section>
+
+    <Section id="discussion" title="Discussion" eyebrow="The finding, limitations, future work">
+      <Discussion />
+    </Section>
+
+    <Section id="artifacts" title="Artifacts" eyebrow="Model, dataset, code">
+      <div class="not-prose grid md:grid-cols-3 gap-4">
+        <ArtifactCard
+          label="Model"
+          name="PokerLlama-4"
+          href="https://huggingface.co/jevonmao/llama31-8b-poker-mix-v1-step10k"
+          description="Llama-3.1-8B + LoRA (r = 128, α = 256) merged in FP16. Eval-loss-converged checkpoint, hosted on the Hugging Face Hub."
+        />
+        <ArtifactCard
+          label="Dataset"
+          name="HoldemMix-606k"
+          href="https://huggingface.co/datasets/jevonmao/poker-sft-mix-v1"
+          description="606,630-record four-way mix of equilibrium-solver decisions and audited chain-of-thought traces. Private."
+        />
+        <ArtifactCard
+          label="Code"
+          name="Project repository"
+          href="https://github.com/jevonmao/cs153-project"
+          description="Training, evaluation, and self-play pipeline."
+        />
+      </div>
+    </Section>
+
+    <Section id="citation" title="Citation" eyebrow="BibTeX">
+      <CitationBlock bibtex={bibtex} />
+    </Section>
+
+    <Footer />
+  </body>
+</html>

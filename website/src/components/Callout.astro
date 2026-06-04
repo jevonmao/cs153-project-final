@@ -1,0 +1,18 @@
+---
+const { title, tone = "finding" } = Astro.props;
+const toneClass =
+  tone === "warning" ? "border-amber-600 bg-amber-50/60" :
+  tone === "neutral" ? "border-ink/40 bg-paper" :
+  "border-accent bg-accent/5";
+---
+
+<aside class={`not-prose my-8 rounded-r-lg border-l-4 ${toneClass} p-5 md:p-6`}>
+  {title && (
+    <p class="text-xs tracking-widest uppercase text-accent font-semibold mb-2">
+      {title}
+    </p>
+  )}
+  <div class="text-ink leading-relaxed">
+    <slot />
+  </div>
+</aside>

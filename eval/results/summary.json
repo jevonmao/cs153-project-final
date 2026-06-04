@@ -1,0 +1,337 @@
+{
+  "ours": {
+    "n": 3201,
+    "parse_rate": 1.0,
+    "action_type_acc": 0.9063,
+    "direction_acc": 0.9063,
+    "gold_type_counts": {
+      "raise": 674,
+      "bet": 270,
+      "call": 748,
+      "check": 942,
+      "fold": 567
+    },
+    "pred_type_counts": {
+      "raise": 648,
+      "check": 1104,
+      "call": 745,
+      "fold": 596,
+      "bet": 108
+    },
+    "bet_amount_n": 726,
+    "bet_amount_median_rel_err": 0.0,
+    "bet_amount_pct_within_10": 0.6777,
+    "bet_amount_pct_within_25": 0.8664,
+    "model_id": "/home/jevon/sft-v2-full/merged",
+    "inference_s": 210.9
+  },
+  "base": {
+    "n": 3201,
+    "parse_rate": 0.7798,
+    "action_type_acc": 0.2774,
+    "direction_acc": 0.3227,
+    "gold_type_counts": {
+      "raise": 674,
+      "bet": 270,
+      "call": 748,
+      "check": 942,
+      "fold": 567
+    },
+    "pred_type_counts": {
+      "call": 1033,
+      "bet": 453,
+      "raise": 100,
+      "check": 549,
+      "unknown": 1052,
+      "fold": 14
+    },
+    "bet_amount_n": 172,
+    "bet_amount_median_rel_err": 1.9586,
+    "bet_amount_pct_within_10": 0.0407,
+    "bet_amount_pct_within_25": 0.0988,
+    "model_id": "meta-llama/Meta-Llama-3.1-8B-Instruct",
+    "inference_s": 459.9
+  },
+  "pokerbench": {
+    "n": 3201,
+    "parse_rate": 0.9135,
+    "action_type_acc": 0.2902,
+    "direction_acc": 0.2955,
+    "gold_type_counts": {
+      "raise": 674,
+      "bet": 270,
+      "call": 748,
+      "check": 942,
+      "fold": 567
+    },
+    "pred_type_counts": {
+      "fold": 869,
+      "raise": 380,
+      "check": 411,
+      "call": 672,
+      "unknown": 803,
+      "bet": 66
+    },
+    "bet_amount_n": 121,
+    "bet_amount_median_rel_err": 4.7143,
+    "bet_amount_pct_within_10": 0.0,
+    "bet_amount_pct_within_25": 0.1074,
+    "model_id": "YiPz/llama3-8b-pokerbench-sft",
+    "inference_s": 721.7
+  },
+  "openai_gpt-4.1": {
+    "n": 3201,
+    "parse_rate": 1.0,
+    "action_type_acc": 0.7123,
+    "direction_acc": 0.7123,
+    "gold_type_counts": {
+      "raise": 674,
+      "bet": 270,
+      "call": 748,
+      "check": 942,
+      "fold": 567
+    },
+    "pred_type_counts": {
+      "raise": 510,
+      "bet": 323,
+      "fold": 882,
+      "check": 877,
+      "call": 607,
+      "unknown": 2
+    },
+    "bet_amount_n": 577,
+    "bet_amount_median_rel_err": 0.1111,
+    "bet_amount_pct_within_10": 0.253,
+    "bet_amount_pct_within_25": 0.7695,
+    "model_id": "gpt-4.1",
+    "inference_s": 209.1
+  },
+  "v4eval_base": {
+    "n": 2000,
+    "parse_rate": 1.0,
+    "action_type_acc": 0.53,
+    "direction_acc": 0.561,
+    "gold_type_counts": {
+      "bet": 264,
+      "check": 789,
+      "fold": 458,
+      "raise": 72,
+      "call": 417
+    },
+    "pred_type_counts": {
+      "bet": 486,
+      "check": 476,
+      "fold": 325,
+      "call": 643,
+      "raise": 70
+    },
+    "bet_amount_n": null,
+    "bet_amount_median_rel_err": null,
+    "bet_amount_pct_within_10": null,
+    "bet_amount_pct_within_25": null,
+    "model_id": "meta-llama/Meta-Llama-3.1-8B-Instruct",
+    "notes": "postflop-only test split (flop/turn/river), 2000-row random subsample of v3 test"
+  },
+  "v4eval_pokerbench": {
+    "n": 2000,
+    "parse_rate": 1.0,
+    "action_type_acc": 0.474,
+    "direction_acc": 0.4765,
+    "gold_type_counts": {
+      "bet": 264,
+      "check": 789,
+      "fold": 458,
+      "raise": 72,
+      "call": 417
+    },
+    "pred_type_counts": {
+      "check": 430,
+      "bet": 553,
+      "call": 549,
+      "raise": 129,
+      "fold": 339
+    },
+    "bet_amount_n": null,
+    "bet_amount_median_rel_err": null,
+    "bet_amount_pct_within_10": null,
+    "bet_amount_pct_within_25": null,
+    "model_id": "YiPz/llama3-8b-pokerbench-sft",
+    "notes": "postflop-only test split (flop/turn/river), 2000-row random subsample of v3 test"
+  },
+  "v4_postflop_qlora": {
+    "n": 2000,
+    "parse_rate": 1.0,
+    "action_type_acc": 0.7645,
+    "direction_acc": 0.7645,
+    "gold_type_counts": {
+      "bet": 264,
+      "check": 789,
+      "fold": 458,
+      "raise": 72,
+      "call": 417
+    },
+    "pred_type_counts": {
+      "check": 928,
+      "bet": 125,
+      "fold": 427,
+      "call": 518,
+      "raise": 2
+    },
+    "bet_amount_n": null,
+    "bet_amount_median_rel_err": null,
+    "bet_amount_pct_within_10": null,
+    "bet_amount_pct_within_25": null,
+    "model_id": "jevonmao/llama31-8b-gtow-lora-v4-postflop",
+    "notes": "postflop-only test split (flop/turn/river), 2000-row random subsample of v3 test; bet_amount metrics not computed by eval_v4_accuracy.py"
+  },
+  "v4_a1_qlora": {
+    "n": 3201,
+    "parse_rate": 1.0,
+    "action_type_acc": 0.5608,
+    "direction_acc": 0.5783,
+    "gold_type_counts": {
+      "raise": 674,
+      "bet": 270,
+      "call": 748,
+      "check": 942,
+      "fold": 567
+    },
+    "pred_type_counts": {
+      "call": 1108,
+      "check": 953,
+      "fold": 1014,
+      "bet": 124,
+      "raise": 2
+    },
+    "bet_amount_n": 79,
+    "bet_amount_median_rel_err": 0.0019,
+    "bet_amount_pct_within_10": 0.519,
+    "bet_amount_pct_within_25": 0.519,
+    "model_id": "jevonmao/llama31-8b-gtow-lora-v4-postflop",
+    "inference_s": 2719.7,
+    "notes": "A1 full test set (all streets incl. preflop), 3201 rows; model trained postflop-only so preflop performance is degraded"
+  },
+  "openai_azure-gpt-4.1_postflop": {
+    "n": 2044,
+    "parse_rate": 0.9883,
+    "action_type_acc": 0.6879,
+    "direction_acc": 0.6879,
+    "gold_type_counts": {
+      "check": 805,
+      "fold": 464,
+      "bet": 270,
+      "call": 430,
+      "raise": 75
+    },
+    "pred_type_counts": {
+      "check": 677,
+      "call": 404,
+      "fold": 491,
+      "bet": 377,
+      "raise": 64,
+      "unknown": 31
+    },
+    "bet_amount_n": 165,
+    "bet_amount_median_rel_err": 0.467,
+    "bet_amount_pct_within_10": 0.1818,
+    "bet_amount_pct_within_25": 0.303,
+    "model_id": "gpt-4.1",
+    "provider": "azure",
+    "notes": "A2 postflop-only (flop/turn/river), 2044 rows from v3 test; 25 examples skipped due to Azure content filter"
+  },
+  "v4_a1_hybrid": {
+    "n": 3201,
+    "parse_rate": 0.981,
+    "action_type_acc": 0.751,
+    "direction_acc": 0.751,
+    "model_id": "jevonmao/llama31-8b-gtow-lora-v4-postflop",
+    "notes": "A1 hybrid: postflop via model <action>, preflop via model-emitted tool call \u2192 GTO chart. Street breakdown: preflop 72.0% (n=1157), flop 81.9% (n=952), turn 75.9% (n=655), river 67.0% (n=437). Position: BB 76.2%, SB 73.8%. Preflop tool emit 100%, chart-covered 94.7%."
+  },
+  "openai_azure-DeepSeek-V4-Pro": {
+    "n": 3201,
+    "parse_rate": 0.9956,
+    "action_type_acc": 0.6286,
+    "direction_acc": 0.687,
+    "gold_type_counts": {
+      "raise": 674,
+      "call": 748,
+      "fold": 567,
+      "check": 942,
+      "bet": 270
+    },
+    "pred_type_counts": {
+      "raise": 570,
+      "fold": 1038,
+      "check": 1082,
+      "bet": 172,
+      "call": 325,
+      "unknown": 14
+    },
+    "bet_amount_n": 527,
+    "bet_amount_median_rel_err": 0.1111,
+    "bet_amount_pct_within_10": 0.2562,
+    "bet_amount_pct_within_25": 0.6793,
+    "model_id": "DeepSeek-V4-Pro",
+    "provider": "azure",
+    "emit_reasoning": true,
+    "reasoning_trace_n": 3201
+  },
+  "openai_azure-gpt-4.1": {
+    "n": 3201,
+    "parse_rate": 0.9894,
+    "action_type_acc": 0.6698,
+    "direction_acc": 0.6698,
+    "gold_type_counts": {
+      "check": 942,
+      "call": 748,
+      "raise": 674,
+      "fold": 567,
+      "bet": 270
+    },
+    "pred_type_counts": {
+      "check": 771,
+      "fold": 841,
+      "raise": 608,
+      "bet": 373,
+      "call": 567,
+      "unknown": 41
+    },
+    "bet_amount_n": 601,
+    "bet_amount_median_rel_err": 0.2,
+    "bet_amount_pct_within_10": 0.213,
+    "bet_amount_pct_within_25": 0.5441,
+    "model_id": "gpt-4.1",
+    "provider": "azure",
+    "emit_reasoning": false
+  },
+  "openai_azure-gpt-5.4-pro_postflop": {
+    "n": 2044,
+    "parse_rate": 0.907,
+    "action_type_acc": 0.6849,
+    "direction_acc": 0.6849,
+    "gold_type_counts": {
+      "fold": 464,
+      "bet": 270,
+      "check": 805,
+      "raise": 75,
+      "call": 430
+    },
+    "pred_type_counts": {
+      "fold": 480,
+      "check": 624,
+      "bet": 334,
+      "unknown": 190,
+      "call": 376,
+      "raise": 40
+    },
+    "bet_amount_n": 172,
+    "bet_amount_median_rel_err": 0.3333,
+    "bet_amount_pct_within_10": 0.3547,
+    "bet_amount_pct_within_25": 0.4419,
+    "model_id": "gpt-5.4-pro",
+    "provider": "azure",
+    "emit_reasoning": false,
+    "reasoning_effort": "medium",
+    "reasoning_trace_n": 1610
+  }
+}

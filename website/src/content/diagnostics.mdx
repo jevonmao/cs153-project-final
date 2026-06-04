@@ -1,0 +1,150 @@
+import ResultsTable from "../components/ResultsTable.astro";
+import Callout from "../components/Callout.astro";
+import BarMeter from "../components/BarMeter.astro";
+
+The Track B paradox is the central research contribution of this work. We trace it through five quantitative diagnostics, all computed from per-action self-play logs of PokerLlama-4 (8,000 hands vs PokerBench-8B) and historical PokerLlama-1 (92,000 hands vs the same opponent on the same harness).
+
+### D1: Action entropy by street
+
+For a model with predicted distribution π<sub>θ</sub>(·|s) over the action set 𝒜, the per-spot entropy
+
+<div class="math-display">H(π<sub>θ</sub>(·|s)) &nbsp;=&nbsp; − Σ<sub>a ∈ 𝒜</sub> π<sub>θ</sub>(a|s) log π<sub>θ</sub>(a|s)</div>
+
+is a direct test of *mixed-strategy character*: an equilibrium policy mixes (high entropy), an exploit policy commits (low entropy). Averaged over each street's spots:
+
+<ResultsTable
+  caption="Table D1. Mean Player-0 action entropy (bits) by street. Higher = more mixed."
+  columns={[
+    { key: "street", label: "Street" },
+    { key: "v2",      label: "PokerLlama-1",   align: "right" },
+    { key: "step10k", label: "PokerLlama-4",   align: "right" },
+    { key: "delta",   label: "Δ",              align: "right" },
+  ]}
+  rows={[
+    { id: "p", street: "Preflop", v2: "0.616", step10k: "0.951", delta: "+0.335" },
+    { id: "f", street: "Flop",    v2: "1.091", step10k: "0.911", delta: "−0.180" },
+    { id: "t", street: "Turn",    v2: "0.997", step10k: "0.661", delta: "−0.336" },
+    { id: "r", street: "River",   v2: "0.833", step10k: "0.483", delta: "−0.350" },
+  ]}
+/>
+
+PokerLlama-4 is **more** mixed than PokerLlama-1 preflop — closer to equilibrium where it matters most — but collapses to **near-deterministic check-call** as the streets progress. PokerLlama-1 shows the inverse profile: pure exploit preflop (it opens the small blind 100% of the time) and genuine three-way fold/call/raise mixing on postflop streets. The "GTO-like" character only manifests where it costs the fewest chips.
+
+### D2: Same-spot consistency
+
+Conditioning on identical preflop spot types reveals the same pattern at the action level:
+
+<ResultsTable
+  caption="Table D2. Per-spot modal action share and entropy by model. PokerLlama-1's first-to-act is literally deterministic; PokerLlama-4 mixes ≈ 6%, closer to the equilibrium open-frequency."
+  columns={[
+    { key: "spot",    label: "Preflop context" },
+    { key: "v2mod",   label: "PokerLlama-1 modal", align: "right" },
+    { key: "v2ent",   label: "entropy",            align: "right" },
+    { key: "p4mod",   label: "PokerLlama-4 modal", align: "right" },
+    { key: "p4ent",   label: "entropy",            align: "right" },
+  ]}
+  rows={[
+    { id: "a", spot: "First-to-act (SB open)",  v2mod: "100% raise", v2ent: "0.000", p4mod: "94.1% raise", p4ent: "0.376" },
+    { id: "b", spot: "Facing single raise",      v2mod: "68.8%",      v2ent: "0.895", p4mod: "81.5%",       p4ent: "0.870" },
+    { id: "c", spot: "Facing 4-bet all-in",      v2mod: "100% call",  v2ent: "0.000", p4mod: "(too few)",   p4ent: "—" },
+  ]}
+/>
+
+### D3: Where the bb/100 actually accumulates
+
+The aggregate bb/100 gap masks a structural difference in *what kinds of hands each model wins*. Bucketing every hand by per-hand win/loss size:
+
+<ResultsTable
+  caption="Table D3. Distribution of large pots in each model's self-play log. PokerLlama-1 enters 12× more stack-off coolers and collects nearly all of its edge from those few hands."
+  highlight="bw"
+  columns={[
+    { key: "bucket", label: "Bucket" },
+    { key: "v2",     label: "PokerLlama-1 (n = 92k)", align: "right" },
+    { key: "p4",     label: "PokerLlama-4 (n = 8k)",  align: "right" },
+    { key: "note",   label: "Per-1k rate",            align: "right" },
+  ]}
+  rows={[
+    { id: "bw", bucket: "Big wins (> 50 bb)",  v2: "902", p4: "10", note: "PokerLlama-1 has 7.5× more" },
+    { id: "bl", bucket: "Big losses (< −50 bb)", v2: "172", p4: "6", note: "PokerLlama-1 has 2.5× more" },
+  ]}
+/>
+
+PokerLlama-1's preflop all-in frequency is **1.2%**; PokerLlama-4's is **0.1%** — a 12× gap. The 902 big wins are stack-off coolers where PokerLlama-1 4-bet-jammed AA / KK / AK and PokerBench-8B called with worse, surrendering roughly 200 bb each time. PokerLlama-4 almost never enters these spots; the closest-to-equilibrium policy collects 4-bb pots where PokerLlama-1 collects 200-bb pots.
+
+### D4: PokerBench's asymmetric response
+
+The opponent's response distribution differs by which model it faces. Visualized side-by-side as inline frequency bars:
+
+<figure class="not-prose my-8 rounded-2xl border border-rule bg-white overflow-hidden">
+  <div class="grid grid-cols-[1fr_auto_auto] gap-x-6 gap-y-3 p-5 md:p-6 text-sm">
+    <div class="text-xs uppercase tracking-widest text-muted">Response</div>
+    <div class="text-xs uppercase tracking-widest text-muted text-right">vs PokerLlama-1</div>
+    <div class="text-xs uppercase tracking-widest text-muted text-right">vs PokerLlama-4</div>
+
+    <div class="text-ink font-medium">Fold</div>
+    <div class="min-w-[180px]"><BarMeter value={45.5} tone="muted" label="45.5%" /></div>
+    <div class="min-w-[180px]"><BarMeter value={58.0} tone="accent" label="58.0%" /></div>
+
+    <div class="text-ink font-medium">Call</div>
+    <div><BarMeter value={32.5} tone="muted" label="32.5%" /></div>
+    <div><BarMeter value={30.2} tone="ink" label="30.2%" /></div>
+
+    <div class="text-ink font-medium">Raise / 4-bet</div>
+    <div><BarMeter value={21.0} tone="muted" label="21.0%" /></div>
+    <div><BarMeter value={11.8} tone="ink" label="11.8%" /></div>
+
+    <div class="text-ink font-medium">All-in</div>
+    <div><BarMeter value={1.2}  tone="muted" label="1.2%" /></div>
+    <div><BarMeter value={0.1}  tone="ink" label="0.1%" /></div>
+  </div>
+  <figcaption class="text-xs text-muted px-6 pb-5">
+    Figure D4. PokerBench-8B's preflop response distribution by opponent. PokerBench folds more frequently against PokerLlama-4 (red bar) but raises and goes all-in much less often, starving the matchup of large pots.
+  </figcaption>
+</figure>
+
+**PokerLlama-4 scares PokerBench-8B more** — PokerBench folds preflop 58.0% of hands against PokerLlama-4 versus 45.5% against PokerLlama-1. But PokerBench almost never 3-bets or 4-bets into PokerLlama-4. So PokerLlama-4 picks up more dead pots and *never enters the big pots* that fund PokerLlama-1's stack-offs. Net effect over preflop-ending hands: PokerLlama-1 collects +98 bb/100, PokerLlama-4 collects +54 bb/100 — *despite* a higher fold-to rate. The 98 − 54 = +44 bb/100 deficit is more than enough to explain the overall live-play gap.
+
+### D5: KL distance to the gold action distribution
+
+On HoldemEval-31k, with *p<sub>θ</sub>* the model's predicted action-type distribution and *p<sub>⋆</sub>* the empirical gold distribution,
+
+<div class="math-display">D<sub>KL</sub>( p<sub>θ</sub> ∥ p<sub>⋆</sub> ) &nbsp;=&nbsp; Σ<sub>a</sub> p<sub>θ</sub>(a) log [ p<sub>θ</sub>(a) / p<sub>⋆</sub>(a) ]</div>
+
+ranks the five models cleanly:
+
+<ResultsTable
+  caption="Table D5. KL divergence from each model's predicted action-type distribution to the gold distribution on HoldemEval-31k. Lower = closer match."
+  highlight="p4"
+  columns={[
+    { key: "model", label: "Model" },
+    { key: "kl",    label: "D_KL(pθ ∥ p⋆)", align: "right" },
+    { key: "notes", label: "Notes" },
+  ]}
+  rows={[
+    { id: "base", model: "base Llama-3.1-8B", kl: "≈ 1.5", notes: "rarely folds" },
+    { id: "pb",   model: "PokerBench-8B",     kl: "≈ 1.0", notes: "over-folds (9,851 vs gold 5,125)" },
+    { id: "p2",   model: "PokerLlama-2",      kl: "≈ 0.8", notes: "nearly zero raises (4 vs gold 6,548)" },
+    { id: "p1",   model: "PokerLlama-1",      kl: "≈ 0.7", notes: "over-raises by 50%, under-calls by 75%" },
+    { id: "p4",   model: "PokerLlama-4",      kl: "≈ 0.1", notes: "distribution shape closest to gold" },
+  ]}
+/>
+
+PokerLlama-4 is the only model whose predicted action distribution closely tracks the equilibrium-sampled gold distribution across all five action types. Yet that same distribution match is what loses live.
+
+### D6: The corrected hypothesis
+
+<Callout title="What's really happening">
+
+The corpus encodes the solver's <strong>mixed strategies</strong>: at spot <em>s</em>, take action <em>a</em> with probability π<sub>⋆</sub>(a | s). Maximum-likelihood training drives π<sub>θ</sub>(·|s) toward π<sub>⋆</sub>(·|s); greedy decoding then selects
+
+<div class="math-display">â(s) &nbsp;=&nbsp; argmax<sub>a</sub> π<sub>θ</sub>(a | s) &nbsp;≈&nbsp; argmax<sub>a</sub> π<sub>⋆</sub>(a | s),</div>
+
+the <strong>modal action</strong> of the equilibrium. Against a balanced opponent π<sub>opp</sub> = π<sub>⋆</sub>, the modal action is approximately Nash — fine in expectation. Against a non-balanced opponent (PokerBench-8B over-folds and under-bluffs; base Llama essentially never folds), the per-spot exploit action is
+
+<div class="math-display">a<sup>★</sup>(s) &nbsp;=&nbsp; argmax<sub>a</sub> &nbsp; 𝔼<sub>τ ∼ ρ(·|s, a, π<sub>opp</sub>)</sub> [ U(τ) ],</div>
+
+which depends on π<sub>opp</sub> and is generally <strong>not equal</strong> to argmax<sub>a</sub> π<sub>⋆</sub>(a | s). PokerLlama-1's deterministic mis-calibration (100% preflop raise, over-folding postflop) is not Nash, but it accidentally coincides with the exploit response to PokerBench-8B's specific bias. PokerLlama-4 learned the correct <em>average</em> policy; PokerLlama-1 learned a specific <em>exploit</em> policy.
+
+</Callout>
+
+This is the classic **GTO-vs-exploit tradeoff** stated in distillation-from-equilibrium terms: a near-Nash policy is unexploitable but does not maximize EV against an opponent who deviates from equilibrium. The corpus we have — solver actions — teaches the equilibrium. Teaching exploitation requires an *opponent-conditioned* signal the corpus does not contain.

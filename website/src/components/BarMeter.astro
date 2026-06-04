@@ -1,0 +1,19 @@
+---
+// Inline horizontal bar meter for percentage comparisons inside tables.
+// Width = value (0–100). Tone controls color: "accent" (red), "ink" (dark), "muted" (gray).
+const { value, max = 100, tone = "ink", label } = Astro.props;
+const pct = Math.max(0, Math.min(100, (Number(value) / Number(max)) * 100));
+const bg =
+  tone === "accent" ? "bg-accent" :
+  tone === "muted"  ? "bg-muted/60" :
+  "bg-ink";
+---
+
+<div class="flex items-center gap-2 not-prose">
+  <div class="flex-1 h-2 rounded-full bg-rule overflow-hidden min-w-[60px]">
+    <div class={`h-full ${bg}`} style={`width: ${pct}%`}></div>
+  </div>
+  {label && (
+    <span class="font-mono text-xs text-ink tabular-nums whitespace-nowrap">{label}</span>
+  )}
+</div>
