@@ -1,7 +1,5 @@
 # PokerLLAMA
 
-*The One-Person Frontier Lab — CS 153 Final Project*
-
 Fine-tuning **Llama-3.1-8B** to play game-theory-optimal (GTO) heads-up no-limit
 Texas Hold'em by distilling a **CFR equilibrium solver** into a language model —
 and a careful study of *why a model that dominates an offline accuracy benchmark
@@ -28,7 +26,7 @@ The pipeline has three layers, all in this repo:
 3. **An evaluation harness** — offline top-1 action accuracy vs solver-gold, and a
    live heads-up self-play simulator measuring big-blinds-per-100-hands (bb/100).
 
-**Headline finding (honest version):** the fine-tuned model crushes the offline
+**Headline finding:** the fine-tuned model crushes the offline
 benchmark — **90.6% action-type accuracy vs 27.7%** for base Llama-3.1-8B and 67%
 for GPT-4.1 — yet in live self-play it *loses* to the very baselines it beats
 offline. We trace this to a structural cause (greedy decoding collapses a
@@ -282,11 +280,6 @@ AI tools were used throughout this project, and this final repository was
   itself, to generate chain-of-thought rationales for distillation
   (`eval/generate_reasoning_traces.py`).
 
-What AI did **not** do: it did not invent results, metrics, or citations. All
-numbers in this repo come from real runs whose prediction dumps are committed in
-`eval/results/` and re-scorable with the included analyzer. Where evidence is
-partial or a claim is uncertain, it is marked as such rather than smoothed over.
-
 ---
 
 ## Sources, Credits, and Acknowledgments
@@ -323,18 +316,5 @@ partial or a claim is uncertain, it is marked as such rather than smoothed over.
   light RL / best-response fine-tune on top of the SFT policy.
 - **Continuous bet sizing** in the self-play simulator to remove the 5-action
   discretization confound.
-- **Audit the GTO-Wizard CoT slice** once per-spot ground-truth hand classes are
-  available.
 - **Search at inference** (a small DeepStack/ReBeL-style re-solve) to test whether
   a tiny amount of test-time computation recovers live strength.
-- **Package the preflop+postflop GTO tools** as a clean, installable agent toolkit.
-
----
-
-## More
-
-- Development guide & cluster notes: [`docs/DEV_GUIDE.md`](docs/DEV_GUIDE.md)
-- Full experiment log: [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md)
-- Training pipeline: [`docs/TRAINING_PIPELINE.md`](docs/TRAINING_PIPELINE.md)
-- Demo video script: [`docs/video_script.md`](docs/video_script.md)
-- Submission checklist: [`docs/submission_checklist.md`](docs/submission_checklist.md)
